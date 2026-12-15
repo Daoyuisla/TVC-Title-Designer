@@ -1,0 +1,5 @@
+interface:
+  display_name: "TVC 电影级艺术标题设计师"
+  short_description: "V2.0.0 根据产品视频封面和文案定制艺术字，交付封面效果与高清黑白字稿"
+  default_prompt: "使用 $tvc-title-designer 帮我根据封面生成标题。"
+
