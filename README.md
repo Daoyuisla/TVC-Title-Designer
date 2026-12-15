@@ -1,10 +1,19 @@
-# TVC 电影级艺术标题设计师
+# TVC 电影级艺术标题设计师 · V2.0.0
 
 **上传一张视频封面，给出片名，得到一张能看效果、也能提取标题的设计板。**
 
 `tvc-title-designer` 是为广告导演、剪辑师、平面设计师和视频创作者制作的 Codex Skill。它根据画面的光线、构图和文案语气设计中英文标题，再把同一份字稿用于封面合成和黑白素材输出。
 
 [看案例](#实测案例) · [安装](#安装) · [使用示例](#使用示例) · [提取标题](#如何提取标题) · [常见问题](#常见问题)
+
+## V2.0 更新指南
+
+旧版用户先备份旧目录，在客户端停用旧副本。选择一种安装方式，避免同名技能同时生效。
+
+- 支持插件文件夹的环境，解压安装包后放入完整的 tvc-title-designer 目录。需要 ZIP 根目录直接包含 SKILL.md 的导入器，可选根目录版。GitHub 源码包额外包含本文。
+- 更新后新建会话，显式调用 `$tvc-title-designer`，确认读取到 2.0.0。先运行本地检查，再确认平台可看图、生图、读取生成文件并运行 Python。不能仅凭出现技能名称判断已执行。
+- 跨平台回归建议使用同一张授权封面及相同文案「Q1洗烘一体机」「Heat pump washer-dryer」。让客户端返回字稿来源、两处字形设计、实际占宽、中心坐标和校验结果。普通字体、错字、移到角落、重绘原图或缺少执行证据均不能算通过。
+- 已在 Windows 本地验证脚本。WorkBuddy 等其他客户端的工具调用与输出质量需要实测。生图服务不可用时停止制作或接收现有母版，不允许改用字库主标题。
 
 ## 实测案例
 
@@ -40,7 +49,7 @@
 
 猫在画面正中抬爪洗脸。第一版把「时间总是」和「来得及」分置两侧，在「间」的上方藏了一对猫耳。第二版按附加要求改用明黄干性马克笔，整组标题占画面宽度约 90%，让长笔画从猫脸后方穿过。
 
-第二版展示板为 **2560 × 2515 px**，原生字稿有效宽度 **2124 px**。主体穿插使用了针对这张图单独制作的遮罩，标准脚本只做平面叠加。这个区别会影响复现方式。
+第二版展示板为 **2560 × 2515 px**，原生字稿有效宽度 **2124 px**。主体穿插使用了针对这张图单独制作的遮罩，V2 支持通过 --protect 读取外部灰度遮罩，不自动分割主体。这个区别会影响复现方式。
 
 ## 安装
 
@@ -48,10 +57,11 @@
 
 1. 下载并解压仓库，找到直接包含 `SKILL.md` 的目录。
 2. 将该目录命名为 `tvc-title-designer`，放入当前项目的 `.agents/skills/` 或个人目录的 `~/.agents/skills/`。确保路径形如 `.agents/skills/tvc-title-designer/SKILL.md`，避免多套一层文件夹。
-3. 在实际执行脚本的 Python 环境中安装依赖。已有依赖可跳过。
+3. 在 SKILL.md 所在目录，用实际执行脚本的 Python 环境安装依赖。已有依赖可跳过。
 
 ```bash
-python -m pip install Pillow numpy
+python -m pip install -r requirements.txt
+python scripts/check_environment.py
 ```
 
 4. 新开 Codex 会话，输入 `$tvc-title-designer` 查看能否选到技能。上传一张封面，用下方示例试跑。
@@ -108,7 +118,7 @@ $tvc-title-designer 帮我根据封面生成标题
 每张封面默认交付一张无损 PNG 展示板。上半部分是保留原图比例的彩色封面，下半部分是同一份标题的完整黑底白字稿，可指定白底黑字。默认不额外输出透明 PNG、独立封面或可编辑字体文件。
 
 1. **读图和文案**　先看封面气质、明暗与主体，再找文案重音。明确指定的要求优先满足。毛笔、真人手写、几何构成和定制印刷体都可选。
-2. **设计字阵**　整组标题居中，横版通常占宽 60%–75%。英文通常占中文宽度的 25%–40%，长句可适当拓宽或分行。
+2. **设计字阵**　整组标题居中，横版通常占宽 85%–92%（默认 88%）。英文通常占中文宽度的 25%–40%，长句可适当拓宽或分行。
 3. **只生成一份母版**　图像工具绘制黑白字稿。合成脚本按实际墨迹边界定位、着色，保留同一套笔触和飞白。
 4. **验收**　检查是否触边、原生有效长边是否达到 2048 px，再逐字校对，缩小检查可读性。生成不合格时每案最多追加两次生图，仍有问题会说明。
 
@@ -125,17 +135,24 @@ $tvc-title-designer 帮我根据封面生成标题
 已经有封面和黑白母版时，可在包含 `SKILL.md` 的目录直接运行脚本。此步骤不调用生图服务。
 
 ```bash
-python scripts/compose.py cover.jpg master.png board.png --colors FFF2CA --width 0.68 --preview check.png
+python scripts/compose.py cover.jpg master.png board.png --colors FFF2CA --width 0.88 --preview check.png --report layout.json
+python scripts/validate_output.py cover.jpg master.png board.png --colors FFF2CA --width 0.88
 ```
 
 | 参数 | 用法 |
 | --- | --- |
 | `--colors` | 单色如 `FFF2CA`，多色如 `FFDC55 FF91AE 79F5D9`，按水平方向渐变 |
-| `--width` | 标题相对封面的目标宽度，默认 0.68，上限 0.90；过高时自动缩小 |
+| `--width` | 标题相对封面的目标宽度，默认 0.88，上限 0.94。过高导致实际占宽小于 85% 时需要重排或说明例外 |
 | `--ink dark` | 输入为白底黑字，默认输入黑底白字 |
 | `--reverse` | 下半部分输出白底黑字 |
 | `--preview check.png` | 另存内部缩略预览，方便检查手机尺寸的可读性 |
 | `--check-only` | 只检查母版，如 `python scripts/compose.py cover.jpg master.png --check-only` |
+| `--headline X Y R B` | 原始母版内中文和型号的有效区域，右下坐标不含。人工框选，不能自动识字 |
+| `--protect mask.png` | 与原封面同尺寸的灰度图。白色保护主体，黑色允许显示标题 |
+| `--report layout.json` | 保存布局记录，中心和宽度为 0–1 的比例 |
+| `--exception "原因"` | 为单字、竖图等明确的布局例外记录原因，不绕过居中、触边或 2K 检查 |
+
+复核时重复所有渲染参数，仅去掉 --report 和 --preview。复核只证明输出与所给原图、母版和参数重合成的结果一致。未给 --headline 时脚本只量整组宽度，中文占比需目测。字形原创性、正确性和来源仍需看图核实。
 
 输出和预览请使用不同的新文件名。脚本会拒绝覆盖已有文件。
 
@@ -154,6 +171,9 @@ python scripts/compose.py cover.jpg master.png board.png --colors FFF2CA --width
 目前只验证了 Codex 工作流。其他客户端需要支持 Skill 读取、图像生成和本地 Python 执行，兼容性需单独测试。
 
 ## 项目文件
+
+- [生成与审稿](references/generation.md) — 提示词和反例
+- [运行依赖](requirements.txt) · [环境检查](scripts/check_environment.py) · [成品复核](scripts/validate_output.py)
 
 - [SKILL.md](SKILL.md) — 触发条件、制作流程和修改规则
 - [references/design.md](references/design.md) — 设计判断和验收要点
